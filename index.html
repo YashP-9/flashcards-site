@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RevisionCards — Free GCSE Flashcards</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #f5f5f0; color: #1a1a1a; min-height: 100vh; }
+  header { background: #1a1a1a; color: white; padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.5px; }
+  header span { font-size: 0.8rem; color: #aaa; }
+  .subjects { display: flex; gap: 0.5rem; flex-wrap: wrap; padding: 1.5rem 2rem 0; }
+  .subject-btn { padding: 0.4rem 1rem; border-radius: 999px; border: 1.5px solid #ccc; background: white; font-size: 0.85rem; cursor: pointer; transition: all 0.15s; }
+  .subject-btn:hover { border-color: #1a1a1a; }
+  .subject-btn.active { background: #1a1a1a; color: white; border-color: #1a1a1a; }
+  .arena { display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem; gap: 1.5rem; }
+  .progress-row { display: flex; align-items: center; gap: 1rem; width: 100%; max-width: 480px; }
+  .progress-bar { flex: 1; height: 6px; background: #ddd; border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: #1a1a1a; border-radius: 3px; transition: width 0.3s; }
+  .progress-label { font-size: 0.8rem; color: #666; white-space: nowrap; }
+  .card-wrap { width: 100%; max-width: 480px; perspective: 1000px; }
+  .card { width: 100%; min-height: 240px; position: relative; transform-style: preserve-3d; transition: transform 0.45s cubic-bezier(.4,0,.2,1); cursor: pointer; }
+  .card.flipped { transform: rotateY(180deg); }
+  .card-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem; text-align: center; border: 1.5px solid #e0e0e0; }
+  .card-front { background: white; }
+  .card-back { background: #1a1a1a; color: white; transform: rotateY(180deg); }
+  .card-label { font-size: 0.7rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: #aaa; margin-bottom: 1rem; }
+  .card-back .card-label { color: #666; }
+  .card-text { font-size: 1.15rem; line-height: 1.5; font-weight: 500; }
+  .card-hint { font-size: 0.8rem; color: #bbb; margin-top: 1rem; }
+  .card-placeholder { width: 100%; max-width: 480px; min-height: 240px; border-radius: 16px; background: white; border: 1.5px dashed #ccc; display: flex; align-items: center; justify-content: center; color: #aaa; font-size: 0.9rem; }
+  .buttons { display: flex; gap: 1rem; }
+  .btn { padding: 0.65rem 1.8rem; border-radius: 999px; border: none; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: transform 0.1s; }
+  .btn:active { transform: scale(0.97); }
+  .btn-wrong { background: #fee2e2; color: #991b1b; }
+  .btn-correct { background: #dcfce7; color: #166534; }
+  .btn-flip { background: #1a1a1a; color: white; }
+  .btn-restart { background: #f0f0f0; color: #333; }
+  .score-card { background: white; border-radius: 16px; border: 1.5px solid #e0e0e0; padding: 2rem; text-align: center; max-width: 480px; width: 100%; }
+  .score-card h2 { font-size: 1.5rem; margin-bottom: 0.5rem; }
+  .score-big { font-size: 3.5rem; font-weight: 700; margin: 1rem 0; }
+  .score-sub { font-size: 0.9rem; color: #666; margin-bottom: 1.5rem; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.5rem; }
+  .stat { background: #f5f5f0; border-radius: 10px; padding: 0.75rem; }
+  .stat-num { font-size: 1.4rem; font-weight: 600; }
+  .stat-label { font-size: 0.75rem; color: #888; }
+</style>
+</head>
+<body>
+<header>
+  <h1>RevisionCards</h1>
+  <span>Free GCSE Flashcards</span>
+</header>
+<div class="subjects" id="subjects"></div>
+<div class="arena" id="arena">
+  <div class="card-placeholder">Select a subject above to start</div>
+</div>
+<script>
+const decks = {
+  Biology: [
+    { q: "What is the powerhouse of the cell?", a: "The mitochondria — it produces ATP through cellular respiration." },
+    { q: "Define osmosis.", a: "The movement of water molecules from high to low concentration through a semi-permeable membrane." },
+    { q: "What is the role of the ribosome?", a: "To synthesise proteins by reading mRNA instructions." },
+    { q: "Name the four bases in DNA.", a: "Adenine (A), Thymine (T), Guanine (G), Cytosine (C)." },
+    { q: "What is natural selection?", a: "Organisms better adapted to their environment survive and reproduce more successfully." },
+    { q: "What does the pancreas produce?", a: "Insulin and glucagon (blood sugar regulation) plus digestive enzymes." },
+    { q: "What is diffusion?", a: "Net movement of particles from high to low concentration." },
+  ],
+  Chemistry: [
+    { q: "What is an ionic bond?", a: "Electrostatic attraction between oppositely charged ions (one loses electrons, one gains)." },
+    { q: "What is the test for oxygen gas?", a: "A glowing splint relights in the presence of oxygen." },
+    { q: "What is a mole?", a: "6.02 x 10^23 particles — Avogadro's number." },
+    { q: "Define oxidation and reduction (OIL RIG).", a: "Oxidation Is Loss of electrons. Reduction Is Gain of electrons." },
+    { q: "What is the pH of a neutral solution?", a: "pH 7." },
+    { q: "Name the products of electrolysis of brine.", a: "Chlorine gas, hydrogen gas, and sodium hydroxide solution." },
+    { q: "Define relative atomic mass.", a: "Weighted average mass of an atom compared to 1/12th the mass of carbon-12." },
+  ],
+  History: [
+    { q: "When did World War One begin?", a: "28 July 1914, following the assassination of Archduke Franz Ferdinand." },
+    { q: "What was the Treaty of Versailles?", a: "1919 peace treaty ending WWI — blamed Germany and imposed heavy reparations." },
+    { q: "Define appeasement (1930s).", a: "Giving in to Hitler's demands to avoid war — practised by Chamberlain." },
+    { q: "When did World War Two end?", a: "VE Day 8 May 1945 (Europe); VJ Day 15 August 1945 (Japan)." },
+    { q: "What was the Cold War?", a: "Tension between the USA and USSR (1947-1991) without direct warfare." },
+    { q: "What was D-Day?", a: "6 June 1944 — Allied invasion of Normandy, turning point in liberating Western Europe." },
+    { q: "What sparked the Wall Street Crash?", a: "Overspeculation in stocks caused market collapse in October 1929." },
+  ],
+  Maths: [
+    { q: "State the quadratic formula.", a: "x = (-b plus or minus root(b^2 - 4ac)) / 2a" },
+    { q: "State Pythagoras' theorem.", a: "a^2 + b^2 = c^2, where c is the hypotenuse." },
+    { q: "Area of a circle?", a: "A = pi x r^2" },
+    { q: "What is the gradient formula?", a: "m = (y2 - y1) / (x2 - x1)" },
+    { q: "What does SOHCAHTOA stand for?", a: "Sin=Opp/Hyp, Cos=Adj/Hyp, Tan=Opp/Adj" },
+    { q: "nth term of an arithmetic sequence?", a: "nth term = a + (n-1)d, where a is first term and d is common difference." },
+    { q: "Define a prime number.", a: "A number greater than 1 with exactly two factors: 1 and itself." },
+  ],
+  Physics: [
+    { q: "State Newton's Second Law.", a: "F = ma (Force = mass x acceleration)" },
+    { q: "What is the wave equation?", a: "v = f x lambda (wave speed = frequency x wavelength)" },
+    { q: "State Ohm's Law.", a: "V = IR (Voltage = Current x Resistance)" },
+    { q: "State conservation of energy.", a: "Energy cannot be created or destroyed, only transferred or transformed." },
+    { q: "What is the speed of light?", a: "3 x 10^8 m/s in a vacuum." },
+    { q: "Define acceleration.", a: "Rate of change of velocity: a = (v - u) / t" },
+    { q: "Define potential difference.", a: "Energy transferred per unit charge between two points. Measured in volts." },
+  ],
+  Latin: [
+    { q: "Translate: amo, amas, amat", a: "I love, you love, he/she loves — present tense of amare." },
+    { q: "What case is the subject?", a: "The nominative case." },
+    { q: "Translate: veni, vidi, vici", a: "I came, I saw, I conquered — Julius Caesar." },
+    { q: "What is the accusative case for?", a: "The direct object of a verb." },
+    { q: "What does 'ante' mean?", a: "Before." },
+    { q: "What does 'per' mean?", a: "Through / by means of." },
+    { q: "What tense uses -bam, -bas, -bat?", a: "The imperfect tense (continuous past action)." },
+  ],
+};
+
+let currentDeck = [], currentIndex = 0, score = {correct:0,wrong:0}, flipped = false, currentSubject = '';
+
+const subjectsEl = document.getElementById('subjects');
+const arenaEl = document.getElementById('arena');
+
+Object.keys(decks).forEach(subject => {
+  const btn = document.createElement('button');
+  btn.className = 'subject-btn';
+  btn.textContent = subject;
+  btn.onclick = () => startDeck(subject);
+  subjectsEl.appendChild(btn);
+});
+
+function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+function startDeck(subject) {
+  currentSubject = subject;
+  currentDeck = shuffle(decks[subject]);
+  currentIndex = 0;
+  score = {correct:0, wrong:0};
+  document.querySelectorAll('.subject-btn').forEach(b => b.classList.toggle('active', b.textContent === subject));
+  renderCard();
+}
+
+function renderCard() {
+  flipped = false;
+  if (currentIndex >= currentDeck.length) { renderScore(); return; }
+  const card = currentDeck[currentIndex];
+  const pct = (currentIndex / currentDeck.length) * 100;
+  arenaEl.innerHTML = `
+    <div class="progress-row">
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <span class="progress-label">${currentIndex + 1} / ${currentDeck.length}</span>
+    </div>
+    <div class="card-wrap">
+      <div class="card" id="card" onclick="flipCard()">
+        <div class="card-face card-front">
+          <div class="card-label">Question</div>
+          <div class="card-text">${card.q}</div>
+          <div class="card-hint">Tap to reveal answer</div>
+        </div>
+        <div class="card-face card-back">
+          <div class="card-label">Answer</div>
+          <div class="card-text">${card.a}</div>
+        </div>
+      </div>
+    </div>
+    <div class="buttons" id="answer-btns" style="display:none">
+      <button class="btn btn-wrong" onclick="markWrong()">Got it wrong</button>
+      <button class="btn btn-correct" onclick="Got it right" onclick="markCorrect()">Got it right</button>
+    </div>
+    <div id="flip-hint">
+      <button class="btn btn-flip" onclick="flipCard()">Flip card</button>
+    </div>`;
+}
+
+function flipCard() {
+  if (flipped) return;
+  flipped = true;
+  document.getElementById('card').classList.add('flipped');
+  setTimeout(() => {
+    document.getElementById('answer-btns').style.display = 'flex';
+    document.getElementById('flip-hint').style.display = 'none';
+  }, 300);
+}
+
+function markCorrect() { score.correct++; currentIndex++; renderCard(); }
+function markWrong() { score.wrong++; currentIndex++; renderCard(); }
+
+function renderScore() {
+  const total = score.correct + score.wrong;
+  const pct = Math.round((score.correct / total) * 100);
+  const msg = pct >= 80 ? 'Excellent work!' : pct >= 50 ? 'Good effort — keep going.' : 'Keep practising — you will get there.';
+  arenaEl.innerHTML = `
+    <div class="score-card">
+      <h2>${currentSubject} complete</h2>
+      <div class="score-big">${pct}%</div>
+      <p class="score-sub">${msg}</p>
+      <div class="stats">
+        <div class="stat"><div class="stat-num" style="color:#166534">${score.correct}</div><div class="stat-label">Correct</div></div>
+        <div class="stat"><div class="stat-num" style="color:#991b1b">${score.wrong}</div><div class="stat-label">Wrong</div></div>
+      </div>
+      <div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-restart" onclick="startDeck('${currentSubject}')">Retry ${currentSubject}</button>
+        <button class="btn btn-flip" onclick="resetHome()">Change subject</button>
+      </div>
+    </div>`;
+}
+
+function resetHome() {
+  document.querySelectorAll('.subject-btn').forEach(b => b.classList.remove('active'));
+  arenaEl.innerHTML = '<div class="card-placeholder">Select a subject above to start</div>';
+}
+</script>
+</body>
+</html>
